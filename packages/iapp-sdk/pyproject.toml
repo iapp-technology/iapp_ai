@@ -4,7 +4,7 @@ build-backend = "hatchling.build"
 
 [project]
 name = "iapp-ai"
-version = "2.0.0"
+version = "2.1.0"
 description = "Python SDK for the iApp AI Marketplace APIs (https://iapp.co.th) — Thai OCR, eKYC, NLP, speech and more — plus an offline Thai word tokenizer"
 readme = "README.md"
 license = "MIT AND Apache-2.0 AND CC-BY-SA-4.0 AND Unicode-DFS-2016"
@@ -33,10 +33,12 @@ dependencies = [
 ]
 
 [project.optional-dependencies]
-# The offline Thai word tokenizer in iapp_ai.nlp; the rest of iapp_ai.nlp needs neither.
+# The offline Thai word tokenizer and NLP Core (iapp_ai.nlp.core) in iapp_ai.nlp; the rest of
+# iapp_ai.nlp needs none of these.
 nlp = [
-    "numpy>=1.21",
-    "onnxruntime>=1.15",
+    "numpy>=1.26",
+    "onnxruntime>=1.16",
+    "openthai2.0-nlp-core-lite>=0.2,<0.3",
 ]
 
 [project.urls]

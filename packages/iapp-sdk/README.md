@@ -2,37 +2,34 @@
 
 Synchronous Python SDK for the [iApp AI Marketplace](https://iapp.co.th) APIs
 (Thai OCR, eKYC, face, NLP, speech, and more). Each method is a thin wrapper that
-returns the raw [`requests.Response`](https://requests.readthedocs.io/), so you
+returns the raw [requests.Response](https://requests.readthedocs.io/), so you
 keep full control over status codes and parsing. It also includes
 [offline Thai NLP](#offline-thai-nlp), `iapp_ai.nlp`, which needs no API key.
 
 > Looking to connect an AI assistant (Claude, etc.) to iApp instead of calling
-> from code? Use the MCP server: [`iapp-mcp`](../iapp-mcp).
+> from code? Use the MCP server: [iapp-mcp](https://pypi.org/project/iapp-mcp/).
 
-## Install
+## Contents
+
+1. [Installation](#installation)
+2. [Usage](#usage)
+3. [Available APIs](#available-apis)
+4. [Offline Thai NLP](#offline-thai-nlp)
+   - [Word segmentation](#word-segmentation)
+   - [NLP Core](#nlp-core)
+   - [What you get with each install](#what-you-get-with-each-install)
+5. [Backward compatibility](#backward-compatibility)
+6. [License](#license)
+
+## Installation
 
 ```bash
 pip install iapp-ai
-pip install "iapp-ai[nlp]"   # also the offline Thai word tokenizer
+# also the offline Thai word tokenizer and NLP Core
+pip install "iapp-ai[nlp]"
 ```
 
 Requires Python 3.10 or later; on Python 3.8 and 3.9, pip installs iapp-ai 1.4.0.
-
-### Pre-release builds (TestPyPI)
-
-Test builds are published to [TestPyPI](https://test.pypi.org/) as `test-iapp-ai`.
-You **must** add `--extra-index-url` so dependencies (`requests`, etc.) resolve
-from real PyPI — TestPyPI only hosts our package, not its dependencies:
-
-```bash
-pip install -i https://test.pypi.org/simple/ \
-            --extra-index-url https://pypi.org/simple/ \
-            test-iapp-ai
-```
-
-> Using `-i` alone (`pip install -i https://test.pypi.org/simple/ test-iapp-ai`)
-> fails — it makes TestPyPI the *only* index, so pip can't find dependencies like
-> `charset_normalizer`. `--extra-index-url` adds PyPI back for those.
 
 ## Usage
 
@@ -57,65 +54,131 @@ print(resp.json())
 
 Get an API key at [iapp.co.th](https://iapp.co.th) → **API Keys** → **Create New API Key**.
 
+> Note: `thai_thaitts_kaitom`, `thai_thaitts_cee` and `img_bg_removal_file`
+> write their output into a relative `media/` directory (legacy behavior; run
+> from a directory that has a `media/` folder).
+
+## Available APIs
+
+| Category | Examples |
+|---|---|
+| eKYC | Thai ID card, passport, driver license and bank book OCR, face verification, face liveness |
+| Document OCR | Thai documents to text, layout or DOCX, receipts, 50 ทวิ tax certificates, resumes |
+| Thai NLP | Translation (28 languages), summarization, sentiment, toxicity, Thai QA |
+| LLMs | Chinda Thai LLM, DeepSeek, Thanoy Thai legal AI |
+| Speech | Thai speech-to-text with speaker labels, Thai text-to-speech, voice cloning |
+| Image and video | Image generation, background removal, video generation |
+| Smart city and data | License plates, water and power meters, route optimization, Thai holidays |
+
 ## Offline Thai NLP
 
-`iapp_ai.nlp` splits Thai text into words and cleans up and converts Thai text
-on your own machine, with no API key, no network calls and no iApp credits.
+`iapp_ai.nlp` runs on your own machine: no API key, no network calls and no
+iApp credits.
 
 ```bash
 pip install "iapp-ai[nlp]"
 ```
+
+### Word segmentation
+
+Thai word segmentation with the OpenThai2.0-LATTE-WordSeg-Lite model.
 
 ```python
 from iapp_ai.nlp import normalize, word_tokenize
 
 word_tokenize("แม่น้ำเจ้าพระยาไหลผ่านกรุงเทพ")
 # ['แม่น้ำ', 'เจ้าพระยา', 'ไหล', 'ผ่าน', 'กรุงเทพ']
-word_tokenize(normalize("วันนี้ฝนตกหนักมาาาก"))   # fixes the repeated vowel first
+
+# normalize fixes typing errors such as a repeated vowel
+word_tokenize(normalize("วันนี้ฝนตกหนักมาาาก"))
 # ['วัน', 'นี้', 'ฝน', 'ตก', 'หนัก', 'มาก']
 ```
 
-- The word tokenizers (`word_tokenize`, `tokenize`, `word_tokenize_nbest`,
-  `Tokenizer` and the `iapp-tokenize` command) use the
-  OpenThai2.0-LATTE-WordSeg-Lite model, which needs NumPy and ONNX Runtime from
-  the `nlp` extra. Without it they raise an `ImportError` that says to install it.
-- `normalize`, the Thai number and date helpers in `iapp_ai.nlp.util`, the word
-  lists in `iapp_ai.nlp.corpus` and the province tagger in `iapp_ai.nlp.tag`
-  work with plain `pip install iapp-ai`.
-- The NLP methods of `api`, such as `sentiment_analysis`, run on iApp's servers
-  and need an API key; `iapp_ai.nlp` does not.
+<details>
+<summary>All word segmentation functions</summary>
 
-Units, your own words, batches, several readings, dates and the command line
-are in the [`iapp_ai.nlp` guide](https://github.com/iapp-technology/iapp_ai/blob/main/packages/iapp-sdk/docs/nlp.md).
-`iapp_ai.nlp` replaces the `iapp-nlp` package: install `iapp-ai[nlp]` and
-change `from iapp_nlp import ...` to `from iapp_ai.nlp import ...`.
+| Function | What it does |
+|---|---|
+| `word_tokenize` | Words as a list of strings |
+| `tokenize` | Words with their `start` and `end` offsets |
+| `word_tokenize_nbest` | The most likely ways to split an ambiguous text |
+| `Tokenizer` | One tokenizer with its options, with batch methods |
+| `normalize` | Fixes common Thai typing errors |
+| `iapp-tokenize` | The command line |
+
+</details>
+
+### NLP Core
+
+Sentences, clauses, POS tags, named entities and parse trees with the
+OpenThai2.0-NLP-Core-Lite model.
+
+```python
+from iapp_ai.nlp import core
+
+text = "แมวกินปลาแล้วนอนหลับฝนตกหนักทั้งคืน"
+
+core.sent_tokenize(text)
+# ['แมวกินปลาแล้วนอนหลับ', 'ฝนตกหนักทั้งคืน']
+core.clause_tokenize(text)
+# ['แมวกินปลา', 'แล้วนอนหลับ', 'ฝนตกหนักทั้งคืน']
+core.pos_tag("แมวกินปลา")
+# [('แมว', 'NOUN'), ('กิน', 'VERB'), ('ปลา', 'NOUN')]
+core.ner("นายสมชายไปเชียงใหม่")
+# [Entity(text='นายสมชาย', label='PERSON', start=0, end=8),
+#  Entity(text='เชียงใหม่', label='LOCATION', start=10, end=19)]
+```
+
+<details>
+<summary>All NLP Core functions</summary>
+
+| Task | Functions in `iapp_ai.nlp.core` |
+|---|---|
+| Every task in one call | `analyze`, `analyze_batch` |
+| Sentences | `sent_tokenize`, `sent_spans` |
+| Clauses | `clause_tokenize`, `clause_spans` |
+| Words | `word_tokenize`, `tokenize`, `tokenize_batch`, `tokenize_nbest` |
+| POS tags | `pos_tag` |
+| Named entities | `ner`, `ner_batch` |
+| Dependency trees | `dependency_parse` |
+| Constituency trees | `constituency_parse`, `word_trees` |
+| CoNLL-U output | `to_conllu` |
+
+The class `NLPCore` has the same functions as methods, with a batch method for
+each task.
+
+</details>
+
+### What you get with each install
+
+| Install | What works |
+|---|---|
+| `pip install iapp-ai` | Text normalization, Thai numbers and dates, word lists and the province tagger |
+| `pip install "iapp-ai[nlp]"` | All of the above, plus word segmentation and NLP Core |
+
+More in the [Thai NLP guide](https://github.com/iapp-technology/iapp_ai/blob/main/packages/iapp-sdk/docs/nlp.md).
+
+> Note: `iapp_ai.nlp` replaces the `iapp-nlp` package. Install `iapp-ai[nlp]`
+> and import from `iapp_ai.nlp` in place of `iapp_nlp`.
 
 ## Backward compatibility
 
-This SDK is a **drop-in** for previous `iapp_ai` releases — the import path,
-class, method names/signatures, target endpoints, and raw `requests.Response`
-return values are all unchanged. Existing code keeps working without edits.
-It needs Python 3.10 or later; on Python 3.8 and 3.9, pip keeps installing
-iapp-ai 1.4.0.
+<details>
+<summary>What stays the same for code written for earlier releases</summary>
 
-Internally the HTTP transport is now provided by the shared
-[`iapp-core`](../iapp-core) package (installed automatically as a dependency).
+This SDK is a **drop-in** for previous `iapp_ai` releases. Existing code keeps
+working without edits. These stay the same:
 
-## Available methods (selection)
+- the import path and the class: `from iapp_ai import api`
+- method names and signatures
+- target endpoints
+- the raw `requests.Response` that each method returns
 
-`idcard_front`, `idcard_back`, `idcard_front_photocopied`, `passport_ocr`,
-`book_bank_api`, `driver_card_ocr`, `document_ocr_plaintext`,
-`document_ocr_json_layout`, `document_ocr_docx`, `license_plate_ocr`,
-`water_meter_binary` / `water_meter_base64`, `face_verification`, `face_ver2`,
-`face_detect_single` / `face_detect_multi`, `face_recog_*` (add/remove/check/
-export/import/single/multi/facecrop), `face_liveness` / `info_face_liveness`,
-`img_bg_removal_file` / `img_bg_removal_base64`, `thai_qa_api`, `thai_qgen_api`,
-`thai_text_summarization`, `eng_thai_translate`, `thai_asr_api`,
-`thai_thaitts_kaitom` / `thai_thaitts_cee`.
+> Note: the HTTP transport now comes from the shared
+> [iapp-core](https://pypi.org/project/iapp-core/) package, which pip installs as
+> a dependency.
 
-> Note: `thai_thaitts_kaitom`, `thai_thaitts_cee` and `img_bg_removal_file`
-> write their output into a relative `media/` directory (legacy behavior; run
-> from a directory that has a `media/` folder).
+</details>
 
 ## License
 
@@ -124,4 +187,4 @@ MIT © iApp Technology Co., Ltd.
 `iapp_ai.nlp` includes code under the Apache License 2.0 and model files under
 CC BY-SA 4.0 (commercial use allowed), so the package as a whole is
 `MIT AND Apache-2.0 AND CC-BY-SA-4.0 AND Unicode-DFS-2016`; see the
-[license section of the `iapp_ai.nlp` guide](https://github.com/iapp-technology/iapp_ai/blob/main/packages/iapp-sdk/docs/nlp.md#license).
+[license section of the Thai NLP guide](https://github.com/iapp-technology/iapp_ai/blob/main/packages/iapp-sdk/docs/nlp.md#license).
