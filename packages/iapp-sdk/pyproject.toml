@@ -33,10 +33,12 @@ dependencies = [
 ]
 
 [project.optional-dependencies]
-# The offline Thai word tokenizer in iapp_ai.nlp; the rest of iapp_ai.nlp needs neither.
+# The offline Thai word tokenizer and NLP Core (iapp_ai.nlp.core) in iapp_ai.nlp; the rest of
+# iapp_ai.nlp needs none of these.
 nlp = [
-    "numpy>=1.21",
-    "onnxruntime>=1.15",
+    "numpy>=1.26",
+    "onnxruntime>=1.16",
+    "openthai2.0-nlp-core-lite>=0.2,<0.3",
 ]
 
 [project.urls]
@@ -49,6 +51,9 @@ iapp-tokenize = "iapp_ai.nlp.cli:main"
 
 [tool.uv.sources]
 iapp-core = { workspace = true }
+# Until the release day, openthai2.0-nlp-core-lite is not on PyPI: lock it from the wheel the model
+# team sent (new-version/ is gitignored). Remove this line and run `uv lock` once it is on PyPI.
+"openthai2.0-nlp-core-lite" = { path = "../../new-version/openthai2_0_nlp_core_lite-0.2.0-py3-none-any.whl" }
 
 [tool.hatch.build.targets.wheel]
 packages = ["src/iapp_ai"]
