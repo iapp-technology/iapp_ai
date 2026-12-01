@@ -59,7 +59,8 @@ def test_every_function_gives_the_stored_output(nlp, g):
     assert norm({u: nlp.tokenize(t, unit=u) for u in ("long", "short", "minimal")}) == g["tokenize"]
     got = nlp.tokenize_nbest(t[:60], n=3)
     assert [x for x, _ in got] == [x for x, _ in g["tokenize_nbest"]]
-    assert [round(p, 4) for _, p in got] == [round(p, 4) for _, p in g["tokenize_nbest"]]
+    # int8 probabilities differ in the last digits between CPUs and ONNX Runtime versions
+    assert [p for _, p in got] == pytest.approx([p for _, p in g["tokenize_nbest"]], abs=1e-2)
     assert nlp.sent_tokenize(t) == g["sent_tokenize"]
     assert nlp.clause_tokenize(t) == g["clause_tokenize"]
     assert norm(nlp.sent_spans(t)) == g["sent_spans"] and norm(nlp.clause_spans(t)) == g["clause_spans"]
