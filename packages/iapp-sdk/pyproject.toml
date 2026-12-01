@@ -51,9 +51,6 @@ iapp-tokenize = "iapp_ai.nlp.cli:main"
 
 [tool.uv.sources]
 iapp-core = { workspace = true }
-# Until the release day, openthai2.0-nlp-core-lite is not on PyPI: lock it from the wheel the model
-# team sent (new-version/ is gitignored). Remove this line and run `uv lock` once it is on PyPI.
-"openthai2.0-nlp-core-lite" = { path = "../../new-version/openthai2_0_nlp_core_lite-0.2.0-py3-none-any.whl" }
 
 [tool.hatch.build.targets.wheel]
 packages = ["src/iapp_ai"]

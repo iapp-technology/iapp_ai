@@ -511,7 +511,7 @@ requires-dist = [
     { name = "iapp-core", editable = "packages/iapp-core" },
     { name = "numpy", marker = "extra == 'nlp'", specifier = ">=1.26" },
     { name = "onnxruntime", marker = "extra == 'nlp'", specifier = ">=1.16" },
-    { name = "openthai2-0-nlp-core-lite", marker = "extra == 'nlp'", path = "new-version/openthai2_0_nlp_core_lite-0.2.0-py3-none-any.whl" },
+    { name = "openthai2-0-nlp-core-lite", marker = "extra == 'nlp'", specifier = ">=0.2,<0.3" },
     { name = "requests", specifier = ">=2.20.0" },
     { name = "tzdata" },
 ]
@@ -1151,8 +1151,8 @@ wheels = [
 
 [[package]]
 name = "openthai2-0-nlp-core-lite"
-version = "0.2.0"
-source = { path = "new-version/openthai2_0_nlp_core_lite-0.2.0-py3-none-any.whl" }
+version = "0.2.1"
+source = { registry = "https://pypi.org/simple" }
 dependencies = [
     { name = "numpy", version = "2.2.6", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version < '3.11'" },
     { name = "numpy", version = "2.4.6", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version == '3.11.*'" },
@@ -1161,13 +1161,7 @@ dependencies = [
     { name = "onnxruntime", version = "1.32.0", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version >= '3.11'" },
 ]
 wheels = [
-    { filename = "openthai2_0_nlp_core_lite-0.2.0-py3-none-any.whl", hash = "sha256:caef2659f7b7635204e0291c25bc662f485f6ca7ed21acdb7f2a5c37b2db073e" },
-]
-
-[package.metadata]
-requires-dist = [
-    { name = "numpy", specifier = ">=1.26" },
-    { name = "onnxruntime", specifier = ">=1.16" },
+    { url = "https://files.pythonhosted.org/packages/f4/4b/2c2b82744ad23bc6e909c90f6f9938a737329faa857088ba3701f4c60790/openthai2_0_nlp_core_lite-0.2.1-py3-none-any.whl", hash = "sha256:9ace54e37923f3d4f792b36d770a32b1090287825246ea766a56418281e7d1a1", size = 23089191, upload-time = "2026-12-01T10:06:58.391Z" },
 ]
 
 [[package]]
