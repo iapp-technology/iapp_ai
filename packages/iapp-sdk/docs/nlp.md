@@ -1,8 +1,9 @@
 # iapp_ai.nlp
 
-Thai word segmentation and text utilities for Python, part of
-[iapp-ai](../README.md) by [iApp Technology](https://iapp.co.th). Runs offline
-on the CPU and needs no API key.
+Thai word segmentation, NLP Core (sentences, POS tags, named entities and
+parse trees) and text utilities for Python, part of [iapp-ai](../README.md) by
+[iApp Technology](https://iapp.co.th). Runs offline on the CPU and needs no
+API key.
 
 ## Installation
 
@@ -10,15 +11,16 @@ on the CPU and needs no API key.
 pip install "iapp-ai[nlp]"
 ```
 
-Requires iapp-ai 2.0.0 or later and Python 3.10 or later. The segmentation
-model and its dictionary are included in the package.
+Requires Python 3.10 or later. The models and their dictionaries come in the
+packages that pip installs, so nothing is downloaded at run time.
 
-The `nlp` extra installs NumPy and ONNX Runtime, which only the word tokenizers
-need: `word_tokenize`, `tokenize`, `word_tokenize_nbest`, `Tokenizer` and the
-`iapp-tokenize` command. Without the extra, the first of them to run raises an
-`ImportError` that says to install it. Everything else (`normalize`,
-`iapp_ai.nlp.util`, `iapp_ai.nlp.corpus` and `iapp_ai.nlp.tag`) works with
-`pip install iapp-ai`.
+| Install | What works |
+|---|---|
+| `pip install iapp-ai` | Text normalization, Thai numbers and dates, word lists and the province tagger |
+| `pip install "iapp-ai[nlp]"` | All of the above, plus the word tokenizers, the `iapp-tokenize` command and [NLP Core](#nlp-core) |
+
+Without the extra, the word tokenizers and NLP Core raise an `ImportError` that
+says to install it.
 
 ### Moving from iapp-nlp
 
@@ -42,12 +44,25 @@ tokenize("สวัสดี hello")
 `tokenize` returns each word with its `start`/`end` offset in the input, so
 `text[token.start:token.end] == token.text`.
 
+[NLP Core](#nlp-core) adds sentences, POS tags and more:
+
+```python
+from iapp_ai.nlp import core
+
+core.sent_tokenize("ร้านนี้อาหารอร่อยแต่ราคาค่อนข้างแพงครั้งหน้าจะลองสั่งเมนูอื่นดู")
+# ['ร้านนี้อาหารอร่อยแต่ราคาค่อนข้างแพง', 'ครั้งหน้าจะลองสั่งเมนูอื่นดู']
+core.pos_tag("แมวกินปลา")
+# [('แมว', 'NOUN'), ('กิน', 'VERB'), ('ปลา', 'NOUN')]
+```
+
 ## Features
 
 - Word segmentation with the OpenThai2.0-LATTE-WordSeg-Lite model, at three
   levels of granularity ([Units](#units))
 - Token offsets, batch processing and user word lists
 - Alternative segmentations of ambiguous text ([Several readings](#several-readings))
+- Sentences, clauses, POS tags, named entities and dependency and constituency
+  trees with the OpenThai2.0-NLP-Core-Lite model ([NLP Core](#nlp-core))
 - Normalization of common Thai typing errors ([Normalize](#normalize))
 - Thai stopwords, province names and a province tagger
 - Thai number and currency reading, and Thai/Arabic digit conversion
@@ -137,7 +152,8 @@ one call per text.
 ```python
 from iapp_ai.nlp import Tokenizer
 
-tokenizer = Tokenizer()  # also takes unit= and extra_words=
+# Tokenizer also takes unit= and extra_words=
+tokenizer = Tokenizer()
 tokenizer.word_tokenize_batch(["ฉันกินข้าวที่บ้าน", "วันนี้อากาศดีมาก"])
 # [['ฉัน', 'กิน', 'ข้าว', 'ที่', 'บ้าน'], ['วัน', 'นี้', 'อากาศ', 'ดี', 'มาก']]
 ```
@@ -172,6 +188,108 @@ for words, probability in word_tokenize_nbest("ตากลม", 3):
 - Texts of up to 10,000 characters (whitespace not counted) and `n` from 1 to
   100, else `ValueError`.
 
+## NLP Core
+
+NLP Core is a second model, OpenThai2.0-NLP-Core-Lite, for sentences, clauses,
+words, POS tags, named entities and dependency and constituency trees. It comes
+as its own module, `iapp_ai.nlp.core`, and the class `NLPCore`. The word
+tokenizers above do not use it and keep their output.
+
+```python
+from iapp_ai.nlp import core
+
+text = "แมวกินปลาแล้วนอนหลับฝนตกหนักทั้งคืน"
+
+core.sent_tokenize(text)
+# ['แมวกินปลาแล้วนอนหลับ', 'ฝนตกหนักทั้งคืน']
+core.clause_tokenize(text)
+# ['แมวกินปลา', 'แล้วนอนหลับ', 'ฝนตกหนักทั้งคืน']
+core.pos_tag("แมวกินปลา")
+# [('แมว', 'NOUN'), ('กิน', 'VERB'), ('ปลา', 'NOUN')]
+core.ner("นายสมชายไปเชียงใหม่")
+# [Entity(text='นายสมชาย', label='PERSON', start=0, end=8),
+#  Entity(text='เชียงใหม่', label='LOCATION', start=10, end=19)]
+```
+
+### Functions
+
+| Task | Functions in `iapp_ai.nlp.core` |
+|---|---|
+| Every task in one call | `analyze`, `analyze_batch` |
+| Sentences | `sent_tokenize`, `sent_spans` |
+| Clauses | `clause_tokenize`, `clause_spans` |
+| Words | `word_tokenize`, `tokenize`, `tokenize_batch`, `tokenize_nbest` |
+| POS tags | `pos_tag` |
+| Named entities | `ner`, `ner_batch` |
+| Dependency trees | `dependency_parse` |
+| Constituency trees | `constituency_parse`, `word_trees` |
+| CoNLL-U output | `to_conllu` |
+
+- `sent_spans` and `clause_spans` give each piece as a `Span` with `text`,
+  `start` and `end`.
+- The word functions take `unit="long"`, `"short"` (the default) or
+  `"minimal"`, as the [word tokenizers](#units) do.
+- `pos_tag` takes a text or a list of words. `tagset="orchid"` gives
+  ORCHID-based tags in place of UD tags.
+- `ner` gives each entity as an `Entity` with `text`, `label`, `start` and
+  `end`, for the 16 entity types of ThaiNER.
+- `dependency_parse` gives one list of `Word` a sentence. A `Word` has `id`,
+  `text`, `upos`, `xpos`, `head`, `deprel`, `start` and `end`.
+- `constituency_parse` gives one Penn-style tree a sentence, and `word_trees`
+  one tree a word, showing its parts.
+
+### Every task at once
+
+`analyze` runs every task and returns one `Document`:
+
+```python
+doc = core.analyze("นักเรียนอ่านหนังสือในห้องสมุด")
+for w in doc.sentences[0].words:
+    print(w.id, w.text, w.upos, w.head, w.deprel)
+# 1 นักเรียน NOUN 2 nsubj
+# 2 อ่าน VERB 0 root
+# 3 หนังสือ NOUN 2 obj
+# 4 ใน ADP 5 case
+# 5 ห้องสมุด NOUN 2 obl
+doc.sentences[0].tree
+# (S (NP (NCMN นักเรียน)) (VP (VTRA อ่าน) (NP (NCMN หนังสือ)) (PP (RPRE ใน) (NP (NCMN ห้องสมุด)))))
+```
+
+- A `Document` has `.words`, `.sentences` (each with its `.words` and
+  `.tree`), `.clauses` and `.entities`, and `.to_dict()` and `.to_conllu()`.
+- `tasks=["pos", "ner"]` runs only those parts of the model. It takes
+  `"sentences"`, `"clauses"`, `"words"`, `"pos"`, `"ner"`, `"dependency"` and
+  `"constituency"`; `None`, the default, runs them all.
+
+### The NLPCore class
+
+`NLPCore` holds its options and serves many texts. It has every function above
+as a method, with a batch method for each task:
+
+```python
+from iapp_ai.nlp import NLPCore
+
+# also takes threads=1 and max_sentence_words=300
+nlp = NLPCore(extra_words=["ไอโอที", "ดิจิทัลทวิน"])
+nlp.tokenize("โรงงานใช้ระบบไอโอทีกับดิจิทัลทวิน", unit="long")
+# ['โรงงาน', 'ใช้', 'ระบบ', 'ไอโอที', 'กับ', 'ดิจิทัลทวิน']
+nlp.pos_tag_batch(["แมวกินปลา", "ฉันกินข้าว"])
+# [[('แมว', 'NOUN'), ('กิน', 'VERB'), ('ปลา', 'NOUN')], [('ฉัน', 'PRON'), ('กิน', 'VERB'), ('ข้าว', 'NOUN')]]
+```
+
+`extra_words` are hints the model reads, as in `Tokenizer`.
+`nlp.pipe(lines, tasks=...)` reads a large file in batches.
+
+### Notes
+
+- `core.word_tokenize` gives NLP Core's words, the ones its tags and trees use.
+  `iapp_ai.nlp.word_tokenize` gives the words of WordSeg Lite. The two differ on
+  about 1.7% of tokens (unit `short`, on the authors' development text).
+- `import iapp_ai.nlp` does not load NLP Core; it loads on the first use of
+  `iapp_ai.nlp.core` or `NLPCore`.
+- The model package also installs the command `openthai-nlp-core-lite`
+  (`--task`, `--format text|json|conllu`).
+
 ## Normalize
 
 `normalize` fixes common Thai typing errors before you tokenize: repeated or
@@ -181,11 +299,16 @@ and duplicate spaces.
 ```python
 from iapp_ai.nlp import normalize
 
-normalize("เเปลก")       # two Sara E
+# two Sara E
+normalize("เเปลก")
 # 'แปลก'
-normalize("แล้้ว")       # repeated tone mark
+
+# a repeated tone mark
+normalize("แล้้ว")
 # 'แล้ว'
-normalize("พ ุ่มดอกไม้")  # space before a vowel
+
+# a space before a vowel
+normalize("พ ุ่มดอกไม้")
 # 'พุ่มดอกไม้'
 ```
 
@@ -306,7 +429,8 @@ also segment words that the dictionary does not contain.
 ## Notes
 
 - Requires Python 3.10 or later. `pip install iapp-ai` also installs `tzdata`
-  (for the Thai time zone), and the `nlp` extra adds NumPy and ONNX Runtime.
+  (for the Thai time zone), and the `nlp` extra adds NumPy, ONNX Runtime and
+  `openthai2.0-nlp-core-lite`.
 - ONNX Runtime has wheels for Linux (x86-64 and ARM64, glibc), macOS and
   Windows, so pip cannot install the `nlp` extra on Alpine Linux and other
   musl-based systems, or on 32-bit Linux; the rest of `iapp_ai.nlp` works
@@ -331,23 +455,26 @@ also segment words that the dictionary does not contain.
 
 ## License
 
-MIT © iApp Technology Co., Ltd. (see [`LICENSE`](../LICENSE)).
+MIT © iApp Technology Co., Ltd. (see [LICENSE](../LICENSE)).
 
 Some parts of `iapp_ai.nlp` carry their own licenses, so the iapp-ai package as
 a whole is `MIT AND Apache-2.0 AND CC-BY-SA-4.0 AND Unicode-DFS-2016`:
 
-- Modules under the Apache License 2.0 (see [`LICENSE-APACHE`](../LICENSE-APACHE))
+- Modules under the Apache License 2.0 (see [LICENSE-APACHE](../LICENSE-APACHE))
   start with SPDX lines naming their source.
 - The OpenThai2.0-LATTE-WordSeg-Lite code, `iapp_ai/nlp/tokenizer/latte.py`:
-  Apache License 2.0 (see [`LICENSE-APACHE`](../LICENSE-APACHE) and [`NOTICE`](../NOTICE)).
+  Apache License 2.0 (see [LICENSE-APACHE](../LICENSE-APACHE) and [NOTICE](../NOTICE)).
 - Its model files in `iapp_ai/nlp/data/latte/` (the network, the dictionary and
   the character table): [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/)
-  (see [`LICENSES/CC-BY-SA-4.0.txt`](../LICENSES/CC-BY-SA-4.0.txt)). Commercial use
+  (see [LICENSES/CC-BY-SA-4.0.txt](../LICENSES/CC-BY-SA-4.0.txt)). Commercial use
   allowed. If you modify these files and share them, share them under the same
   license; this does not reach code that only uses them. The dictionary's
   entries from ICU also carry the Unicode license (see
-  [`LICENSES/Unicode-DFS-2016.txt`](../LICENSES/Unicode-DFS-2016.txt)). The model
-  was trained only on data whose licenses allow commercial use; [`NOTICE`](../NOTICE)
+  [LICENSES/Unicode-DFS-2016.txt](../LICENSES/Unicode-DFS-2016.txt)). The model
+  was trained only on data whose licenses allow commercial use; [NOTICE](../NOTICE)
   lists the sources and their attributions.
+- NLP Core's model and runtime are not in iapp-ai: they come in the
+  `openthai2.0-nlp-core-lite` package, which the `nlp` extra installs and which
+  carries its own licenses and notice. Commercial use allowed.
 - The word, stopword and province lists in `iapp_ai/nlp/data/`:
   [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/).

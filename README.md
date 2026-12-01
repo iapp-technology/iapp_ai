@@ -40,7 +40,7 @@ generation, and smart city, plus free Thai NLP in the SDK that runs offline.
 | Image and video | Image generation, background removal, video generation |
 | Smart city and data | License plates, water and power meters, route optimization, Thai holidays |
 
-The full list of tools is in the [`iapp-mcp` README](packages/iapp-mcp/README.md#tools-reference).
+The full list of tools is in the [iapp-mcp guide](packages/iapp-mcp/README.md#tools-reference).
 
 ## Quick start
 
@@ -74,12 +74,12 @@ Add this to your MCP client's configuration:
 }
 ```
 
-Other ways to install and configure it are in the [`iapp-mcp` README](packages/iapp-mcp/README.md).
+Other ways to install and configure it are in the [iapp-mcp guide](packages/iapp-mcp/README.md).
 
 ### Thai NLP, offline
 
-`iapp_ai.nlp`, in iapp-ai 2.0.0 and later, needs no API key. The `nlp` extra
-adds what its word tokenizer needs:
+`iapp_ai.nlp` runs on your machine and needs no API key. The `nlp` extra adds
+what its word tokenizer and NLP Core need:
 
 ```bash
 pip install "iapp-ai[nlp]"
@@ -95,7 +95,26 @@ word_tokenize(normalize(text))
 # ['วัน', 'นี้', 'ฝน', 'ตก', 'หนัก', 'มาก']
 ```
 
-More in the [`iapp_ai.nlp` guide](packages/iapp-sdk/docs/nlp.md). It replaces
+NLP Core adds sentences, clauses, words, POS tags, named entities and
+dependency and constituency trees with the OpenThai2.0-NLP-Core-Lite model:
+
+```python
+from iapp_ai.nlp import core
+
+text = "แมวกินปลาแล้วนอนหลับฝนตกหนักทั้งคืน"
+
+core.sent_tokenize(text)
+# ['แมวกินปลาแล้วนอนหลับ', 'ฝนตกหนักทั้งคืน']
+core.clause_tokenize(text)
+# ['แมวกินปลา', 'แล้วนอนหลับ', 'ฝนตกหนักทั้งคืน']
+core.pos_tag("แมวกินปลา")
+# [('แมว', 'NOUN'), ('กิน', 'VERB'), ('ปลา', 'NOUN')]
+core.ner("นายสมชายไปเชียงใหม่")
+# [Entity(text='นายสมชาย', label='PERSON', start=0, end=8),
+#  Entity(text='เชียงใหม่', label='LOCATION', start=10, end=19)]
+```
+
+More in the [Thai NLP guide](packages/iapp-sdk/docs/nlp.md). It replaces
 the `iapp-nlp` package.
 
 ## API key
