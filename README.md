@@ -28,7 +28,7 @@ generation, and smart city, plus free Thai NLP in the SDK that runs offline.
 | [iapp-mcp](packages/iapp-mcp) | `uvx iapp-mcp` | MCP server for AI assistants such as Claude |
 | [iapp-core](packages/iapp-core) | installed as a dependency | Shared core of the SDK and the MCP server |
 
-## What the APIs cover
+## Available APIs
 
 | Category | Examples |
 |---|---|

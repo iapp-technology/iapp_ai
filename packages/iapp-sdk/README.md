@@ -9,7 +9,19 @@ keep full control over status codes and parsing. It also includes
 > Looking to connect an AI assistant (Claude, etc.) to iApp instead of calling
 > from code? Use the MCP server: [iapp-mcp](https://pypi.org/project/iapp-mcp/).
 
-## Install
+## Contents
+
+1. [Installation](#installation)
+2. [Usage](#usage)
+3. [Available APIs](#available-apis)
+4. [Offline Thai NLP](#offline-thai-nlp)
+   - [Word segmentation](#word-segmentation)
+   - [NLP Core](#nlp-core)
+   - [What you get with each install](#what-you-get-with-each-install)
+5. [Backward compatibility](#backward-compatibility)
+6. [License](#license)
+
+## Installation
 
 ```bash
 pip install iapp-ai
@@ -46,7 +58,7 @@ Get an API key at [iapp.co.th](https://iapp.co.th) → **API Keys** → **Create
 > write their output into a relative `media/` directory (legacy behavior; run
 > from a directory that has a `media/` folder).
 
-## What the APIs cover
+## Available APIs
 
 | Category | Examples |
 |---|---|
@@ -82,6 +94,20 @@ word_tokenize(normalize("วันนี้ฝนตกหนักมาาา�
 # ['วัน', 'นี้', 'ฝน', 'ตก', 'หนัก', 'มาก']
 ```
 
+<details>
+<summary>All word segmentation functions</summary>
+
+| Function | What it does |
+|---|---|
+| `word_tokenize` | Words as a list of strings |
+| `tokenize` | Words with their `start` and `end` offsets |
+| `word_tokenize_nbest` | The most likely ways to split an ambiguous text |
+| `Tokenizer` | One tokenizer with its options, with batch methods |
+| `normalize` | Fixes common Thai typing errors |
+| `iapp-tokenize` | The command line |
+
+</details>
+
 ### NLP Core
 
 Sentences, clauses, POS tags, named entities and parse trees with the
@@ -103,6 +129,26 @@ core.ner("นายสมชายไปเชียงใหม่")
 #  Entity(text='เชียงใหม่', label='LOCATION', start=10, end=19)]
 ```
 
+<details>
+<summary>All NLP Core functions</summary>
+
+| Task | Functions in `iapp_ai.nlp.core` |
+|---|---|
+| Every task in one call | `analyze`, `analyze_batch` |
+| Sentences | `sent_tokenize`, `sent_spans` |
+| Clauses | `clause_tokenize`, `clause_spans` |
+| Words | `word_tokenize`, `tokenize`, `tokenize_batch`, `tokenize_nbest` |
+| POS tags | `pos_tag` |
+| Named entities | `ner`, `ner_batch` |
+| Dependency trees | `dependency_parse` |
+| Constituency trees | `constituency_parse`, `word_trees` |
+| CoNLL-U output | `to_conllu` |
+
+The class `NLPCore` has the same functions as methods, with a batch method for
+each task.
+
+</details>
+
 ### What you get with each install
 
 | Install | What works |
@@ -117,6 +163,9 @@ More in the [Thai NLP guide](https://github.com/iapp-technology/iapp_ai/blob/mai
 
 ## Backward compatibility
 
+<details>
+<summary>What stays the same for code written for earlier releases</summary>
+
 This SDK is a **drop-in** for previous `iapp_ai` releases. Existing code keeps
 working without edits. These stay the same:
 
@@ -129,21 +178,7 @@ working without edits. These stay the same:
 > [iapp-core](https://pypi.org/project/iapp-core/) package, which pip installs as
 > a dependency.
 
-## Pre-release builds (TestPyPI)
-
-Test builds are published to [TestPyPI](https://test.pypi.org/) as `test-iapp-ai`.
-You **must** add `--extra-index-url` so dependencies (`requests`, etc.) resolve
-from real PyPI — TestPyPI only hosts our package, not its dependencies:
-
-```bash
-pip install -i https://test.pypi.org/simple/ \
-            --extra-index-url https://pypi.org/simple/ \
-            test-iapp-ai
-```
-
-> Using `-i` alone (`pip install -i https://test.pypi.org/simple/ test-iapp-ai`)
-> fails — it makes TestPyPI the *only* index, so pip can't find dependencies like
-> `charset_normalizer`. `--extra-index-url` adds PyPI back for those.
+</details>
 
 ## License
 
