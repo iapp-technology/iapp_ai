@@ -69,8 +69,8 @@ def captured(monkeypatch):
 
 
 def test_version_is_fixed():
-    # __version__ must stay in sync with pyproject for the 2.1.0 release.
-    assert iapp_ai.__version__ == "2.1.0"
+    # __version__ must stay in sync with pyproject for the 2.1.1 release.
+    assert iapp_ai.__version__ == "2.1.1"
 
 
 def test_api_reads_key_from_env(monkeypatch):
