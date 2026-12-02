@@ -2,7 +2,7 @@
 
 Synchronous Python SDK for the [iApp AI Marketplace](https://iapp.co.th) APIs
 (Thai OCR, eKYC, face, NLP, speech, and more). Each method is a thin wrapper that
-returns the raw [requests.Response](https://requests.readthedocs.io/), so you
+returns the raw `requests.Response`, so you
 keep full control over status codes and parsing. It also includes
 [offline Thai NLP](#offline-thai-nlp), `iapp_ai.nlp`, which needs no API key.
 
@@ -128,6 +128,26 @@ core.ner("นายสมชายไปเชียงใหม่")
 # [Entity(text='นายสมชาย', label='PERSON', start=0, end=8),
 #  Entity(text='เชียงใหม่', label='LOCATION', start=10, end=19)]
 ```
+
+<details>
+<summary>All NLP Core functions</summary>
+
+| Task | Functions in `iapp_ai.nlp.core` |
+|---|---|
+| Sentences | `sent_tokenize`, `sent_spans` |
+| Clauses | `clause_tokenize`, `clause_spans` |
+| Words | `word_tokenize`, `tokenize`, `tokenize_batch`, `tokenize_nbest` |
+| POS tags | `pos_tag` |
+| Named entities | `ner`, `ner_batch` |
+| Dependency trees | `dependency_parse` |
+| Constituency trees | `constituency_parse`, `word_trees` |
+| CoNLL-U output | `to_conllu` |
+| Every task in one call | `analyze`, `analyze_batch` |
+
+The class `NLPCore` has the same functions as methods, with a batch method for
+each task.
+
+</details>
 
 <details>
 <summary>Every NLP Core task, with examples</summary>
