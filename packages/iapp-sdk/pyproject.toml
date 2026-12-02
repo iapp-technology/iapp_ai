@@ -38,7 +38,7 @@ dependencies = [
 nlp = [
     "numpy>=1.26",
     "onnxruntime>=1.16",
-    "openthai2.0-nlp-core-lite>=0.2,<0.3",
+    "openthai2.0-nlp-core-lite>=0.2.2,<0.3",
 ]
 
 [project.urls]

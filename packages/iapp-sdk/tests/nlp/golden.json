@@ -2164,7 +2164,7 @@
   "ner": [
    [
     "โรงพยาบาลมหาวิทยาลัย",
-    "ORGANIZATION",
+    "FACILITY",
     0,
     20
    ]
@@ -2314,7 +2314,7 @@
    "entities": [
     {
      "text": "โรงพยาบาลมหาวิทยาลัย",
-     "label": "ORGANIZATION",
+     "label": "FACILITY",
      "start": 0,
      "end": 20
     }
