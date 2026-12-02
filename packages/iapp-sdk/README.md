@@ -1,4 +1,4 @@
-# iapp-ai — iApp AI Marketplace Python SDK
+# iApp AI Marketplace Python SDK
 
 Synchronous Python SDK for the [iApp AI Marketplace](https://iapp.co.th) APIs
 (Thai OCR, eKYC, face, NLP, speech, and more). Each method is a thin wrapper that
@@ -130,22 +130,145 @@ core.ner("นายสมชายไปเชียงใหม่")
 ```
 
 <details>
-<summary>All NLP Core functions</summary>
+<summary>Every NLP Core task, with examples</summary>
 
-| Task | Functions in `iapp_ai.nlp.core` |
-|---|---|
-| Every task in one call | `analyze`, `analyze_batch` |
-| Sentences | `sent_tokenize`, `sent_spans` |
-| Clauses | `clause_tokenize`, `clause_spans` |
-| Words | `word_tokenize`, `tokenize`, `tokenize_batch`, `tokenize_nbest` |
-| POS tags | `pos_tag` |
-| Named entities | `ner`, `ner_batch` |
-| Dependency trees | `dependency_parse` |
-| Constituency trees | `constituency_parse`, `word_trees` |
-| CoNLL-U output | `to_conllu` |
+**Sentences:** `sent_tokenize`, `sent_spans`
 
-The class `NLPCore` has the same functions as methods, with a batch method for
-each task.
+```python
+text = "ร้านนี้อาหารอร่อยแต่ราคาค่อนข้างแพงครั้งหน้าจะลองสั่งเมนูอื่นดู"
+core.sent_tokenize(text)
+# ['ร้านนี้อาหารอร่อยแต่ราคาค่อนข้างแพง', 'ครั้งหน้าจะลองสั่งเมนูอื่นดู']
+core.sent_spans(text)
+# [Span(text='ร้านนี้อาหารอร่อยแต่ราคาค่อนข้างแพง', start=0, end=35),
+#  Span(text='ครั้งหน้าจะลองสั่งเมนูอื่นดู', start=35, end=63)]
+```
+
+**Clauses:** `clause_tokenize`, `clause_spans`
+
+```python
+text = "ฝนตกหนักทั้งคืนแต่เช้านี้ถนนแห้งแล้ว"
+core.clause_tokenize(text)
+# ['ฝนตกหนักทั้งคืน', 'แต่เช้านี้ถนนแห้งแล้ว']
+core.clause_spans(text)
+# [Span(text='ฝนตกหนักทั้งคืน', start=0, end=15),
+#  Span(text='แต่เช้านี้ถนนแห้งแล้ว', start=15, end=36)]
+```
+
+**Words:** `word_tokenize`, `tokenize`, `tokenize_batch`, `tokenize_nbest`
+
+```python
+text = "เจ้าหน้าที่การศึกษาเปิดเผยว่า"
+core.word_tokenize(text)
+# ['เจ้า', 'หน้าที่', 'การ', 'ศึกษา', 'เปิด', 'เผย', 'ว่า']
+core.word_tokenize(text, unit="long")
+# ['เจ้าหน้าที่', 'การศึกษา', 'เปิดเผย', 'ว่า']
+core.word_tokenize(text, unit="minimal")
+# ['เจ้า', 'หน้า', 'ที่', 'การ', 'ศึกษา', 'เปิด', 'เผย', 'ว่า']
+core.tokenize("สวัสดี hello", keep_whitespace=False)
+# ['สวัสดี', 'hello']
+core.tokenize_batch(["ฉันกินข้าว", "วันนี้อากาศดี"])
+# [['ฉัน', 'กิน', 'ข้าว'], ['วัน', 'นี้', 'อากาศ', 'ดี']]
+for words, p in core.tokenize_nbest("ตากลม", n=3):
+    print(words, round(p, 2))
+# ['ตากลม'] 0.48
+# ['ตา', 'กลม'] 0.35
+# ['ตาก', 'ลม'] 0.1
+```
+
+**POS tags:** `pos_tag`
+
+```python
+core.pos_tag("นักเรียนอ่านหนังสือในห้องสมุด")
+# [('นักเรียน', 'NOUN'), ('อ่าน', 'VERB'), ('หนังสือ', 'NOUN'), ('ใน', 'ADP'), ('ห้องสมุด', 'NOUN')]
+core.pos_tag("นักเรียนอ่านหนังสือในห้องสมุด", tagset="orchid")
+# [('นักเรียน', 'NCMN'), ('อ่าน', 'VTRA'), ('หนังสือ', 'NCMN'), ('ใน', 'RPRE'), ('ห้องสมุด', 'NCMN')]
+core.pos_tag(["นักเรียน", "อ่าน", "หนังสือ"])
+# [('นักเรียน', 'NOUN'), ('อ่าน', 'VERB'), ('หนังสือ', 'NOUN')]
+```
+
+**Named entities:** `ner`, `ner_batch`
+
+```python
+core.ner("กรมอุตุนิยมวิทยาประกาศเตือนฝนตกหนักในจังหวัดเชียงใหม่")
+# [Entity(text='กรมอุตุนิยมวิทยา', label='ORGANIZATION', start=0, end=16),
+#  Entity(text='จังหวัดเชียงใหม่', label='LOCATION', start=37, end=53)]
+core.ner_batch(["นายสมชายไปเชียงใหม่", "ธนาคารแห่งประเทศไทยแถลงข่าววันที่ 5 มกราคม"])
+# [[Entity(text='นายสมชาย', label='PERSON', start=0, end=8),
+#   Entity(text='เชียงใหม่', label='LOCATION', start=10, end=19)],
+#  [Entity(text='ธนาคารแห่งประเทศไทย', label='ORGANIZATION', start=0, end=19),
+#   Entity(text='5 มกราคม', label='DATE', start=34, end=42)]]
+```
+
+**Dependency trees:** `dependency_parse`
+
+```python
+for sentence in core.dependency_parse("นักเรียนอ่านหนังสือในห้องสมุด"):
+    for w in sentence:
+        print(w.id, w.text, w.upos, w.xpos, w.head, w.deprel)
+# 1 นักเรียน NOUN NCMN 2 nsubj
+# 2 อ่าน VERB VTRA 0 root
+# 3 หนังสือ NOUN NCMN 2 obj
+# 4 ใน ADP RPRE 5 case
+# 5 ห้องสมุด NOUN NCMN 2 obl
+```
+
+**Constituency trees:** `constituency_parse`, `word_trees`
+
+```python
+core.constituency_parse("นักเรียนอ่านหนังสือในห้องสมุด")
+# ['(S (NP (NCMN นักเรียน)) (VP (VTRA อ่าน) (NP (NCMN หนังสือ)) (PP (RPRE ใน) (NP (NCMN ห้องสมุด)))))']
+core.constituency_parse("เจ้าหน้าที่การศึกษาเปิดเผยว่า", inside_words=True)
+# ['(S (NP (NP (NCMN เจ้า) (NCMN (NCMN หน้า) (NCMN ที่))) (NP (FIXN การ) (VINT ศึกษา)))
+#     (VP (VTRA เปิด) (VINT เผย) (JSBR ว่า)))']
+core.word_trees("เจ้าหน้าที่การศึกษาเปิดเผยว่า")
+# ['(NCMN (NCMN เจ้า) (NCMN (NCMN หน้า) (NCMN ที่)))', '(FIXN (FIXN การ) (VINT ศึกษา))',
+#  '(VTRA (VTRA เปิด) (VINT เผย))', '(JSBR ว่า)']
+```
+
+**CoNLL-U output:** `to_conllu`
+
+```python
+print(core.to_conllu(core.dependency_parse("แมวกินปลา")))
+# # sent_id = 1
+# # text = แมวกินปลา
+# 1	แมว	_	NOUN	NCMN	_	2	nsubj	_	SpaceAfter=No
+# 2	กิน	_	VERB	VTRA	_	0	root	_	SpaceAfter=No
+# 3	ปลา	_	NOUN	NCMN	_	2	obj	_	_
+```
+
+**Every task in one call:** `analyze`, `analyze_batch`
+
+```python
+doc = core.analyze("นักเรียนอ่านหนังสือในห้องสมุด")
+doc.sentences[0].tree
+# (S (NP (NCMN นักเรียน)) (VP (VTRA อ่าน) (NP (NCMN หนังสือ)) (PP (RPRE ใน) (NP (NCMN ห้องสมุด)))))
+docs = core.analyze_batch(["แมวกินปลา", "ฉันกินข้าว"], tasks=["pos"])
+[[(w.text, w.upos) for w in d.words] for d in docs]
+# [[('แมว', 'NOUN'), ('กิน', 'VERB'), ('ปลา', 'NOUN')], [('ฉัน', 'PRON'), ('กิน', 'VERB'), ('ข้าว', 'NOUN')]]
+core.analyze("แมวกินปลา", tasks=["pos"]).to_dict()["words"][0]
+# {'id': 1, 'text': 'แมว', 'start': 0, 'end': 3, 'upos': 'NOUN', 'xpos': 'NCMN'}
+```
+
+A `Document` has `.words`, `.sentences`, `.clauses` and `.entities`, and
+`.to_dict()` and `.to_conllu()`.
+
+**The NLPCore class:** `NLPCore`
+
+```python
+from iapp_ai.nlp import NLPCore
+
+nlp = NLPCore(extra_words=["ไอโอที", "ดิจิทัลทวิน"])
+nlp.tokenize("โรงงานใช้ระบบไอโอทีกับดิจิทัลทวิน", unit="long")
+# ['โรงงาน', 'ใช้', 'ระบบ', 'ไอโอที', 'กับ', 'ดิจิทัลทวิน']
+for doc in nlp.pipe(["แมวกินปลา", "ฉันกินข้าว"], tasks=["pos"]):
+    print([(w.text, w.upos) for w in doc.words])
+# [('แมว', 'NOUN'), ('กิน', 'VERB'), ('ปลา', 'NOUN')]
+# [('ฉัน', 'PRON'), ('กิน', 'VERB'), ('ข้าว', 'NOUN')]
+```
+
+`NLPCore` has the same functions as methods, with a batch method for each
+task. `extra_words` are hints the model reads, and `pipe` reads a large file in
+batches.
 
 </details>
 
